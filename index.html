@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Veri Sayacı" />
+  <meta name="theme-color" content="#2563EB" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <title>Veri Sayacı</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #F8FAFC;
+      --white: #ffffff;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --light: #94A3B8;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      overscroll-behavior: none;
+    }
+
+    /* ── Screens ── */
+    .screen { display: none; min-height: 100vh; min-height: -webkit-fill-available; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* ── Name Screen ── */
+    #nameScreen {
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg);
+    }
+
+    .name-card {
+      background: var(--white);
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      padding: 36px 28px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+    }
+
+    .name-emoji { font-size: 48px; margin-bottom: 14px; }
+    .name-title { font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+    .name-sub   { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+
+    .name-input {
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-family: inherit;
+      border-radius: 10px;
+      border: 1.5px solid #CBD5E1;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+      margin-bottom: 14px;
+      transition: border-color 0.15s;
+    }
+    .name-input:focus { border-color: #2563EB; }
+
+    .start-btn {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: 10px;
+      border: none;
+      background: #2563EB;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .start-btn:active { transform: scale(0.97); }
+    .start-btn:disabled { background: var(--border); color: var(--light); cursor: not-allowed; }
+
+    /* ── Main Screen ── */
+    #mainScreen {
+      padding: 0;
+      background: var(--bg);
+    }
+
+    .main-inner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+      max-width: 500px;
+      margin: 0 auto;
+      width: 100%;
+      height: 100vh;
+      height: -webkit-fill-available;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .header-title { font-size: 20px; font-weight: 800; color: var(--text); }
+    .header-user  { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .change-btn {
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--muted);
+      background: #F1F5F9;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .cat-btn {
+      border-radius: 14px;
+      border-width: 2px;
+      border-style: solid;
+      padding: 16px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.1s;
+      user-select: none;
+      -webkit-user-select: none;
+      background: none;
+      font-family: inherit;
+    }
+    .cat-btn:active { transform: scale(0.95); }
+
+    .cat-emoji { font-size: 28px; margin-bottom: 5px; }
+    .cat-label { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .cat-badge {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 2px 16px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    /* Actions */
+    .actions-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .total-text { font-size: 15px; font-weight: 700; color: var(--text); }
+    .total-text span { color: #2563EB; }
+
+    .action-btns { display: flex; gap: 8px; }
+
+    .act-btn {
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .act-btn:active { transform: scale(0.96); }
+    .act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Log box */
+    .log-box {
+      flex: 1;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .log-head {
+      background: #F1F5F9;
+      padding: 9px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.07em;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .log-empty {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--light);
+      font-size: 14px;
+      text-align: center;
+      padding: 32px;
+      line-height: 1.7;
+    }
+
+    .log-list {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .log-row {
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid #F8FAFC;
+      gap: 8px;
+    }
+
+    .log-badge {
+      border-radius: 6px;
+      border-width: 1px;
+      border-style: solid;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .log-time { flex: 1; font-size: 11px; color: var(--light); }
+
+    .del-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #CBD5E1;
+      font-size: 16px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      font-family: inherit;
+    }
+    .del-btn:hover { color: #DC2626; background: #FEF2F2; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1E293B;
+      color: #fff;
+      font-size: 13px;
+      font-family: inherit;
+      padding: 9px 18px;
+      border-radius: 10px;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Install banner for iOS */
+    .install-banner {
+      display: none;
+      background: #EFF6FF;
+      border: 1.5px solid #BFDBFE;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #1E40AF;
+      line-height: 1.5;
+      align-items: center;
+      gap: 10px;
+    }
+    .install-banner.show { display: flex; }
+    .install-close {
+      background: none; border: none; cursor: pointer;
+      color: #1E40AF; font-size: 16px; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Name Screen -->
+  <div class="screen active" id="nameScreen">
+    <div class="name-card">
+      <div class="name-emoji">📋</div>
+      <div class="name-title">Veri Sayacı</div>
+      <div class="name-sub">Başlamak için adınızı girin</div>
+      <input class="name-input" id="nameInput" type="text" placeholder="Adınız..." autocomplete="name" />
+      <button class="start-btn" id="startBtn" disabled>Başla →</button>
+    </div>
+  </div>
+
+  <!-- Main Screen -->
+  <div class="screen" id="mainScreen">
+    <div class="main-inner">
+
+      <div class="header">
+        <div>
+          <div class="header-title">Veri Sayacı</div>
+          <div class="header-user" id="headerUser">👤</div>
+        </div>
+        <button class="change-btn" id="changeBtn">✎ Değiştir</button>
+      </div>
+
+      <!-- iOS install hint -->
+      <div class="install-banner" id="installBanner">
+        <span>📲 iPhone'a eklemek için: Safari → Paylaş → Ana Ekrana Ekle</span>
+        <button class="install-close" id="installClose">✕</button>
+      </div>
+
+      <div class="grid" id="catGrid"></div>
+
+      <div class="actions-row">
+        <div class="total-text">Toplam: <span id="totalCount">0</span></div>
+        <div class="action-btns">
+          <button class="act-btn" id="exportBtn" style="background:#16A34A;color:#fff" disabled>⬇ Dışa Aktar</button>
+          <button class="act-btn" id="resetBtn" style="background:#DC2626;color:#fff" disabled>↺ Sıfırla</button>
+        </div>
+      </div>
+
+      <div class="log-box">
+        <div class="log-head">KAYITLAR</div>
+        <div class="log-empty" id="logEmpty">Henüz kayıt yok.<br>Yukarıdaki butonlara tıklayarak başla.</div>
+        <div class="log-list" id="logList" style="display:none"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CATS = [
+      { id: 'yurtdisi', label: 'Yurt Dışı',     emoji: '🌍', color: '#2563EB', bg: '#EFF6FF', border: '#BFDBFE' },
+      { id: 'reklam',   label: 'Reklam',         emoji: '📢', color: '#DC2626', bg: '#FEF2F2', border: '#FECACA' },
+      { id: 'cift',     label: 'Çift Paylaşım',  emoji: '🔁', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' },
+      { id: 'ilgisiz',  label: 'İlgisiz İçerik', emoji: '🚫', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE' },
+    ];
+
+    const LOG_KEY  = 'veri_log';
+    const USER_KEY = 'veri_user';
+
+    let log      = JSON.parse(localStorage.getItem(LOG_KEY)  || '[]');
+    let userName = localStorage.getItem(USER_KEY) || '';
+
+    function fmt(ts) {
+      return new Date(ts).toLocaleString('tr-TR');
+    }
+
+    function saveLog() { localStorage.setItem(LOG_KEY, JSON.stringify(log)); }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    // ── Name Screen ──
+    const nameInput = document.getElementById('nameInput');
+    const startBtn  = document.getElementById('startBtn');
+
+    nameInput.addEventListener('input', () => {
+      startBtn.disabled = nameInput.value.trim() === '';
+    });
+
+    startBtn.addEventListener('click', () => {
+      const name = nameInput.value.trim();
+      if (!name) return;
+      userName = name;
+      localStorage.setItem(USER_KEY, name);
+      showMain();
+    });
+
+    nameInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && nameInput.value.trim()) startBtn.click();
+    });
+
+    // ── Main Screen ──
+    function showMain() {
+      document.getElementById('nameScreen').classList.remove('active');
+      document.getElementById('mainScreen').classList.add('active');
+      document.getElementById('headerUser').textContent = '👤 ' + userName;
+      renderAll();
+      checkIOSInstall();
+    }
+
+    document.getElementById('changeBtn').addEventListener('click', () => {
+      localStorage.removeItem(USER_KEY);
+      userName = '';
+      nameInput.value = '';
+      startBtn.disabled = true;
+      document.getElementById('mainScreen').classList.remove('active');
+      document.getElementById('nameScreen').classList.add('active');
+    });
+
+    // ── Build category buttons ──
+    const grid = document.getElementById('catGrid');
+    CATS.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'cat-btn';
+      btn.style.background   = cat.bg;
+      btn.style.borderColor  = cat.border;
+      btn.innerHTML = `
+        <div class="cat-emoji">${cat.emoji}</div>
+        <div class="cat-label" style="color:${cat.color}">${cat.label}</div>
+        <div class="cat-badge" style="background:${cat.color}" id="badge-${cat.id}">0</div>
+      `;
+      btn.addEventListener('click', () => {
+        log.unshift({ id: Date.now() + '' + Math.random(), catId: cat.id, ts: new Date().toISOString() });
+        saveLog();
+        renderAll();
+        showToast(cat.emoji + ' ' + cat.label + ' eklendi');
+      });
+      grid.appendChild(btn);
+    });
+
+    // ── Reset ──
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!confirm('Tüm kayıtlar silinecek. Emin misin?')) return;
+      log = [];
+      saveLog();
+      renderAll();
+      showToast('Tüm kayıtlar silindi');
+    });
+
+    // ── Export ──
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const lines = ['#,Kullanıcı,Kategori,Tarih'];
+      log.forEach((e, i) => {
+        const cat = CATS.find(c => c.id === e.catId);
+        lines.push(`${log.length - i},${userName},${cat.emoji} ${cat.label},${fmt(e.ts)}`);
+      });
+      lines.push('', 'Kategori,Adet');
+      const counts = {};
+      CATS.forEach(c => { counts[c.id] = log.filter(e => e.catId === c.id).length; });
+      CATS.forEach(cat => lines.push(`${cat.emoji} ${cat.label},${counts[cat.id]}`));
+      lines.push(`TOPLAM,${log.length}`);
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = `veri_sayaci_${userName}_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV indirildi!');
+    });
+
+    // ── Delete entry ──
+    window.deleteEntry = function(id) {
+      log = log.filter(e => e.id !== id);
+      saveLog();
+      renderAll();
+      showToast('Kayıt silindi');
+    };
+
+    // ── Render ──
+    function renderAll() {
+      const counts = {};
+      CATS.forEach(c => { counts[c.id] = log.filter(e => e.catId === c.id).length; });
+
+      CATS.forEach(c => {
+        const badge = document.getElementById('badge-' + c.id);
+        if (badge) badge.textContent = counts[c.id];
+      });
+
+      document.getElementById('totalCount').textContent = log.length;
+      document.getElementById('exportBtn').disabled = log.length === 0;
+      document.getElementById('resetBtn').disabled  = log.length === 0;
+
+      const empty   = document.getElementById('logEmpty');
+      const logList = document.getElementById('logList');
+
+      if (log.length === 0) {
+        empty.style.display   = 'flex';
+        logList.style.display = 'none';
+        logList.innerHTML     = '';
+        return;
+      }
+
+      empty.style.display   = 'none';
+      logList.style.display = 'block';
+      logList.innerHTML = log.map(e => {
+        const cat = CATS.find(c => c.id === e.catId);
+        return `<div class="log-row">
+          <span class="log-badge" style="color:${cat.color};background:${cat.bg};border-color:${cat.border}">${cat.emoji} ${cat.label}</span>
+          <span class="log-time">${fmt(e.ts)}</span>
+          <button class="del-btn" onclick="deleteEntry('${e.id}')">✕</button>
+        </div>`;
+      }).join('');
+    }
+
+    // ── iOS install hint ──
+    function checkIOSInstall() {
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const isStandalone = window.navigator.standalone;
+      const dismissed = localStorage.getItem('install_dismissed');
+      if (isIOS && !isStandalone && !dismissed) {
+        document.getElementById('installBanner').classList.add('show');
+      }
+    }
+
+    document.getElementById('installClose').addEventListener('click', () => {
+      document.getElementById('installBanner').classList.remove('show');
+      localStorage.setItem('install_dismissed', '1');
+    });
+
+    // ── Auto-login if name saved ──
+    if (userName) showMain();
+
+    // ── Register service worker ──
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
